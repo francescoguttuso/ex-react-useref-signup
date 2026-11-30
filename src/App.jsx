@@ -1,51 +1,44 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import "./App.css";
 
-// Stringhe di riferimento dal suggerimento
 const letters = "abcdefghijklmnopqrstuvwxyz";
 const numbers = "0123456789";
 const symbols = "!@#$%^&*()-_=+[]{}|;:'\",.<>?/`~";
 
 export default function App() {
-  const [formData, setFormData] = useState({
-    fullName: "",
-    username: "",
-    password: "",
-    specialization: "",
-    experienceYears: "",
-    description: "",
-  });
-
+  // 1. STATI (Campi controllati)
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [description, setDescription] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
+  // 2. REFS (Campi non controllati + riferimento all'inizio del form)
+  const formTopRef = useRef(null);
+  const fullNameRef = useRef(null);
+  const specializationRef = useRef(null);
+  const experienceYearsRef = useRef(null);
 
-  // --- VALIDAZIONI IN TEMPO REALE (Derivate dallo stato) ---
+  // 3. FOCUS AUTOMATICO al primo input al mount del componente
+  useEffect(() => {
+    fullNameRef.current.focus();
+  }, []);
 
-  // 1. Username: almeno 6 caratteri e solo alfanumerici (lettere o numeri)
+  // --- VALIDAZIONI IN TEMPO REALE ---
   const isUsernameValid =
-    formData.username.length >= 6 &&
-    formData.username
+    username.length >= 6 &&
+    username
       .toLowerCase()
       .split("")
       .every((char) => letters.includes(char) || numbers.includes(char));
 
-  // 2. Password: almeno 8 caratteri, 1 lettera, 1 numero e 1 simbolo
-  const passwordChars = formData.password.toLowerCase().split("");
+  const passwordChars = password.toLowerCase().split("");
   const hasLetter = passwordChars.some((char) => letters.includes(char));
   const hasNumber = passwordChars.some((char) => numbers.includes(char));
   const hasSymbol = passwordChars.some((char) => symbols.includes(char));
   const isPasswordValid =
-    formData.password.length >= 8 && hasLetter && hasNumber && hasSymbol;
+    password.length >= 8 && hasLetter && hasNumber && hasSymbol;
 
-  // 3. Descrizione: tra 100 e 1000 caratteri (esclusi spazi iniziali e finali)
-  const trimmedDescLength = formData.description.trim().length;
+  const trimmedDescLength = description.trim().length;
   const isDescriptionValid =
     trimmedDescLength >= 100 && trimmedDescLength <= 1000;
 
@@ -53,16 +46,10 @@ export default function App() {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    const {
-      fullName,
-      username,
-      password,
-      specialization,
-      experienceYears,
-      description,
-    } = formData;
+    const fullName = fullNameRef.current.value;
+    const specialization = specializationRef.current.value;
+    const experienceYears = experienceYearsRef.current.value;
 
-    // Controllo campi vuoti
     if (
       !fullName.trim() ||
       !username.trim() ||
@@ -75,14 +62,12 @@ export default function App() {
       return;
     }
 
-    // Controllo specializzazione
     const validSpecializations = ["Full Stack", "Frontend", "Backend"];
     if (!validSpecializations.includes(specialization)) {
       setErrorMessage("Errore: Seleziona una specializzazione valida.");
       return;
     }
 
-    // Controllo anni di esperienza
     const parsedYears = Number(experienceYears);
     if (isNaN(parsedYears) || parsedYears <= 0) {
       setErrorMessage(
@@ -91,7 +76,6 @@ export default function App() {
       return;
     }
 
-    // Controllo che anche le validazioni della Milestone 2 siano superate
     if (!isUsernameValid || !isPasswordValid || !isDescriptionValid) {
       setErrorMessage(
         "Errore: Correggi i campi evidenziati prima di inviare il form."
@@ -101,13 +85,39 @@ export default function App() {
 
     setErrorMessage("");
     console.log("Dati registrazione validi:", {
-      ...formData,
+      fullName,
+      username,
+      password,
+      specialization,
       experienceYears: parsedYears,
+      description,
     });
   };
 
+  // --- GESTIONE RESET ---
+  const handleReset = () => {
+    // Ripristina gli input controllati (useState)
+    setUsername("");
+    setPassword("");
+    setDescription("");
+    setErrorMessage("");
+
+    // Ripristina manualmente gli input non controllati tramite useRef
+    fullNameRef.current.value = "";
+    specializationRef.current.value = "";
+    experienceYearsRef.current.value = "";
+
+    // Riporta il focus sul primo campo
+    fullNameRef.current.focus();
+  };
+
+  // --- SCROLL ALL'INIZIO DEL FORM ---
+  const handleScrollToTop = () => {
+    formTopRef.current.scrollIntoView({ behavior: "smooth" });
+  };
+
   return (
-    <div className="signup-container">
+    <div className="signup-container" ref={formTopRef}>
       <h2>Registrazione Sviluppatore</h2>
 
       <form className="signup-form" onSubmit={handleSubmit}>
@@ -117,25 +127,22 @@ export default function App() {
           <input
             id="fullName"
             type="text"
-            name="fullName"
-            value={formData.fullName}
-            onChange={handleChange}
+            ref={fullNameRef}
             placeholder="Mario Rossi"
           />
         </div>
 
-        {/* Username + Validazione Real-time */}
+        {/* Username */}
         <div className="form-group">
           <label htmlFor="username">Username:</label>
           <input
             id="username"
             type="text"
-            name="username"
-            value={formData.username}
-            onChange={handleChange}
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
             placeholder="mariorossi99"
           />
-          {formData.username.length > 0 && (
+          {username.length > 0 && (
             <span className={`feedback-msg ${isUsernameValid ? "valid" : "invalid"}`}>
               {isUsernameValid
                 ? "Username valido!"
@@ -144,18 +151,17 @@ export default function App() {
           )}
         </div>
 
-        {/* Password + Validazione Real-time */}
+        {/* Password */}
         <div className="form-group">
           <label htmlFor="password">Password:</label>
           <input
             id="password"
             type="password"
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
           />
-          {formData.password.length > 0 && (
+          {password.length > 0 && (
             <span className={`feedback-msg ${isPasswordValid ? "valid" : "invalid"}`}>
               {isPasswordValid
                 ? "Password sicura!"
@@ -167,12 +173,7 @@ export default function App() {
         {/* Specializzazione */}
         <div className="form-group">
           <label htmlFor="specialization">Specializzazione:</label>
-          <select
-            id="specialization"
-            name="specialization"
-            value={formData.specialization}
-            onChange={handleChange}
-          >
+          <select id="specialization" ref={specializationRef} defaultValue="">
             <option value="">-- Seleziona una specializzazione --</option>
             <option value="Full Stack">Full Stack</option>
             <option value="Frontend">Frontend</option>
@@ -186,25 +187,22 @@ export default function App() {
           <input
             id="experienceYears"
             type="number"
-            name="experienceYears"
-            value={formData.experienceYears}
-            onChange={handleChange}
+            ref={experienceYearsRef}
             placeholder="Es. 2"
           />
         </div>
 
-        {/* Breve descrizione + Validazione Real-time */}
+        {/* Breve descrizione */}
         <div className="form-group">
           <label htmlFor="description">Breve descrizione:</label>
           <textarea
             id="description"
-            name="description"
-            value={formData.description}
-            onChange={handleChange}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
             rows="4"
             placeholder="Parlaci delle tue competenze e progetti..."
           />
-          {formData.description.length > 0 && (
+          {description.length > 0 && (
             <span className={`feedback-msg ${isDescriptionValid ? "valid" : "invalid"}`}>
               {isDescriptionValid
                 ? `Descrizione valida (${trimmedDescLength} caratteri).`
@@ -213,13 +211,29 @@ export default function App() {
           )}
         </div>
 
-        {/* Messaggio di errore generale al submit */}
+        {/* Messaggio di errore generale */}
         {errorMessage && <p className="error-message">{errorMessage}</p>}
 
-        <button type="submit" className="submit-btn">
-          Registrati
-        </button>
+        {/* Pulsanti Submit e Reset */}
+        <div className="button-group">
+          <button type="submit" className="submit-btn">
+            Registrati
+          </button>
+          <button type="button" className="reset-btn" onClick={handleReset}>
+            Reset
+          </button>
+        </div>
       </form>
+
+      {/* Freccia fissa per tornare in cima al form */}
+      <button
+        type="button"
+        className="scroll-top-btn"
+        onClick={handleScrollToTop}
+        title="Torna all'inizio del form"
+      >
+        ↑
+      </button>
     </div>
   );
 }
