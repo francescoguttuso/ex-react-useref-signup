@@ -1,6 +1,11 @@
 import { useState } from "react";
 import "./App.css";
 
+// Stringhe di riferimento dal suggerimento
+const letters = "abcdefghijklmnopqrstuvwxyz";
+const numbers = "0123456789";
+const symbols = "!@#$%^&*()-_=+[]{}|;:'\",.<>?/`~";
+
 export default function App() {
   const [formData, setFormData] = useState({
     fullName: "",
@@ -21,6 +26,30 @@ export default function App() {
     }));
   };
 
+  // --- VALIDAZIONI IN TEMPO REALE (Derivate dallo stato) ---
+
+  // 1. Username: almeno 6 caratteri e solo alfanumerici (lettere o numeri)
+  const isUsernameValid =
+    formData.username.length >= 6 &&
+    formData.username
+      .toLowerCase()
+      .split("")
+      .every((char) => letters.includes(char) || numbers.includes(char));
+
+  // 2. Password: almeno 8 caratteri, 1 lettera, 1 numero e 1 simbolo
+  const passwordChars = formData.password.toLowerCase().split("");
+  const hasLetter = passwordChars.some((char) => letters.includes(char));
+  const hasNumber = passwordChars.some((char) => numbers.includes(char));
+  const hasSymbol = passwordChars.some((char) => symbols.includes(char));
+  const isPasswordValid =
+    formData.password.length >= 8 && hasLetter && hasNumber && hasSymbol;
+
+  // 3. Descrizione: tra 100 e 1000 caratteri (esclusi spazi iniziali e finali)
+  const trimmedDescLength = formData.description.trim().length;
+  const isDescriptionValid =
+    trimmedDescLength >= 100 && trimmedDescLength <= 1000;
+
+  // --- GESTIONE SUBMIT ---
   const handleSubmit = (e) => {
     e.preventDefault();
 
@@ -33,7 +62,7 @@ export default function App() {
       description,
     } = formData;
 
-    // 1. Verifica che tutti i campi siano compilati
+    // Controllo campi vuoti
     if (
       !fullName.trim() ||
       !username.trim() ||
@@ -46,14 +75,14 @@ export default function App() {
       return;
     }
 
-    // 2. Verifica che una specializzazione valida sia selezionata
+    // Controllo specializzazione
     const validSpecializations = ["Full Stack", "Frontend", "Backend"];
     if (!validSpecializations.includes(specialization)) {
       setErrorMessage("Errore: Seleziona una specializzazione valida.");
       return;
     }
 
-    // 3. Verifica che gli anni di esperienza siano un numero positivo (> 0)
+    // Controllo anni di esperienza
     const parsedYears = Number(experienceYears);
     if (isNaN(parsedYears) || parsedYears <= 0) {
       setErrorMessage(
@@ -62,7 +91,14 @@ export default function App() {
       return;
     }
 
-    // Stampa in console se valido
+    // Controllo che anche le validazioni della Milestone 2 siano superate
+    if (!isUsernameValid || !isPasswordValid || !isDescriptionValid) {
+      setErrorMessage(
+        "Errore: Correggi i campi evidenziati prima di inviare il form."
+      );
+      return;
+    }
+
     setErrorMessage("");
     console.log("Dati registrazione validi:", {
       ...formData,
@@ -88,7 +124,7 @@ export default function App() {
           />
         </div>
 
-        {/* Username */}
+        {/* Username + Validazione Real-time */}
         <div className="form-group">
           <label htmlFor="username">Username:</label>
           <input
@@ -99,9 +135,16 @@ export default function App() {
             onChange={handleChange}
             placeholder="mariorossi99"
           />
+          {formData.username.length > 0 && (
+            <span className={`feedback-msg ${isUsernameValid ? "valid" : "invalid"}`}>
+              {isUsernameValid
+                ? "Username valido!"
+                : "Deve avere almeno 6 caratteri e solo lettere o numeri."}
+            </span>
+          )}
         </div>
 
-        {/* Password */}
+        {/* Password + Validazione Real-time */}
         <div className="form-group">
           <label htmlFor="password">Password:</label>
           <input
@@ -112,6 +155,13 @@ export default function App() {
             onChange={handleChange}
             placeholder="••••••••"
           />
+          {formData.password.length > 0 && (
+            <span className={`feedback-msg ${isPasswordValid ? "valid" : "invalid"}`}>
+              {isPasswordValid
+                ? "Password sicura!"
+                : "Minimo 8 caratteri, con almeno 1 lettera, 1 numero e 1 simbolo."}
+            </span>
+          )}
         </div>
 
         {/* Specializzazione */}
@@ -143,7 +193,7 @@ export default function App() {
           />
         </div>
 
-        {/* Breve descrizione */}
+        {/* Breve descrizione + Validazione Real-time */}
         <div className="form-group">
           <label htmlFor="description">Breve descrizione:</label>
           <textarea
@@ -154,9 +204,16 @@ export default function App() {
             rows="4"
             placeholder="Parlaci delle tue competenze e progetti..."
           />
+          {formData.description.length > 0 && (
+            <span className={`feedback-msg ${isDescriptionValid ? "valid" : "invalid"}`}>
+              {isDescriptionValid
+                ? `Descrizione valida (${trimmedDescLength} caratteri).`
+                : `Deve contenere tra 100 e 1000 caratteri (attuali: ${trimmedDescLength}).`}
+            </span>
+          )}
         </div>
 
-        {/* Messaggio di errore */}
+        {/* Messaggio di errore generale al submit */}
         {errorMessage && <p className="error-message">{errorMessage}</p>}
 
         <button type="submit" className="submit-btn">
